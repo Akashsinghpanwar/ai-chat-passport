@@ -47,6 +47,25 @@ function correct(doc,id,text){
  entry.evidence="User revised and confirmed wording during local review.";
  return safe;
 }
+function manual(fields){
+ keys(fields,["project","goal","decisions","constraints","next","questions"],"Manual passport");
+ const project=str(fields.project.trim(),120,"Project name");
+ assert(warnings(project).length===0,"Project name looks sensitive; choose a non-sensitive name.");
+ const goal=str(fields.goal.trim(),4000,"Goal");
+ const entries=[];
+ const add=(kind,text)=>{
+  assert(entries.length<30,"Use at most 30 entries.");
+  entries.push({id:"m"+(entries.length+1),kind,state:"current",privacy:"project",origin:"user",
+    text:str(text,4000,"Manual entry"),evidence:"User entered this wording in the local passport builder."});
+ };
+ add("goal",goal);
+ for(const [name,kind] of [["decisions","decision"],["constraints","constraint"],["next","next-step"],["questions","open-question"]]){
+  assert(typeof fields[name]==="string","Manual entry must be text");
+  for(const line of fields[name].split(/\r?\n/).map(x=>x.trim()).filter(Boolean)) add(kind,line);
+ }
+ // Manual records remain candidates: the same warnings and selection gate apply.
+ return parse(JSON.stringify({version:1,project,entries}));
+}
 function defaults(doc){return doc.entries.filter(e=>eligible(e)&&e.state==="current"&&e.origin==="user").map(e=>e.id);}
 function render(doc,selection){
  // IDs, not arbitrary object payloads, control the export. Never include evidence quotations.
@@ -71,5 +90,5 @@ function ack(pack,reply){
  const missing=wanted.filter(id=>!a.has(id)),unknown=actual.filter(id=>!w.has(id)),duplicates=actual.filter((id,i)=>actual.indexOf(id)!==i);
  return {ok:missing.length===0&&unknown.length===0&&duplicates.length===0,missing,unknown,duplicates};
 }
-return {parse,correct,defaults,risk,warnings,eligible,render,prompt,ack,kinds};
+return {parse,correct,manual,defaults,risk,warnings,eligible,render,prompt,ack,kinds};
 });

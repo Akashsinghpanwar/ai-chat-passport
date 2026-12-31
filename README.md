@@ -6,11 +6,14 @@ You spent 100 messages planning a project in one AI, hit a limit, and need to sw
 [**Try AI Chat Passport live — no sign-in**](https://akashsinghpanwar.github.io/ai-chat-passport/) · [Agent Skill](skills/ai-chat-passport/SKILL.md)
 
 ## Try it in three steps
-1. Open the [live demo](https://akashsinghpanwar.github.io/ai-chat-passport/), download the standalone `docs/index.html` to use offline, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation.
+1. Open the [live demo](https://akashsinghpanwar.github.io/ai-chat-passport/), download the standalone `docs/index.html` to use offline, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation. If you prefer, select **Build my own passport (no JSON)** and type your project goal and notes. No AI is needed to build a manual passport.
 2. Paste the resulting JSON into the passport, review entries, correct eligible wording if needed, and choose what travels. You can also open a local JSON file. Superseded decisions and private/flagged rows are blocked by default.
 3. Copy the resume prompt or download its Markdown file. Paste it into a new ChatGPT, Claude, Gemini, or other AI conversation. Read its resume summary and optionally check the returned IDs.
 
 The tool is not connected to any AI account. Use your current AI to extract context; no additional API key, browser-extension privileges, backend, or account required. The UI can be used offline. Providers may process what you explicitly paste into them. Example data is fictional.
+
+### No JSON? Build it yourself
+Open the manual builder, add a project name and goal, then enter one current decision, constraint, next step or open question per line. Create the review, select what should travel, and copy the resume prompt. The same privacy warnings apply; no entry is selected automatically. Changing notes invalidates the previous export until you review again.
 
 ### Example: YouTube creator
 You're editing a cooking Short in one AI, but switch to another for the shot list. Try the YouTube example in the demo: the 45-second format, latest caption decision, ingredient constraints, next step and missing footage travel together. A superseded voiceover idea and contact details stay behind. No model account connection or extension required.

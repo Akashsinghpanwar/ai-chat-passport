@@ -17,3 +17,21 @@ test('user text remains data, not a heading',()=>{let d=sample();d.entries[0].te
 test('confirmed edit creates a new local statement without falsely retaining the original quote',()=>{const doc=parse(sample());const revised=P.correct(doc,'u1','No performance result is confirmed.');const e=revised.entries.find(x=>x.id==='u1');a.equal(e.origin,'user');a.equal(e.state,'current');a.match(e.evidence,/local review/);a.equal(doc.entries.find(x=>x.id==='u1').origin,'assistant');a.doesNotMatch(P.render(revised,['u1']).markdown,/Lighthouse/);});
 test('edit cannot reactivate blocked entries or introduce flagged info',()=>{let doc=parse(sample());for(const id of ['p1','d1','unknown'])a.throws(()=>P.correct(doc,id,'Safe wording'));a.throws(()=>P.correct(doc,'g1','Send to user@example.invalid'));a.throws(()=>P.correct(doc,'g1',' '));});
 test('creator sample protects superseded choice and private data',()=>{let doc=P.parse(fs.readFileSync('examples/youtube-project.json','utf8'));let r=P.render(doc,P.defaults(doc));a.equal(r.pack.items.length,6);a.match(r.markdown,/captions and natural kitchen sounds/);a.doesNotMatch(r.markdown,/chef@example|10,000|cinematic voiceover/);});
+test('manual notes become separate reviewable user statements without source AI or JSON',()=>{
+ const doc=P.manual({project:'Cooking Short',goal:'45-second video',decisions:'Captions only\nNatural sounds',constraints:'Vertical',next:'Shot list',questions:'Need footage'});
+ a.equal(doc.entries.length,6);
+ a.deepEqual(doc.entries.map(x=>x.kind),['goal','decision','decision','constraint','next-step','open-question']);
+ a.deepEqual(P.defaults(doc),['m1','m2','m3','m4','m5','m6']);
+ a.equal(doc.entries[0].origin,'user');a.equal(doc.entries[0].state,'current');
+ a.match(doc.entries[0].evidence,/local passport builder/);
+ a.doesNotMatch(P.render(doc,['m1','m5']).markdown,/Natural sounds|User entered/);
+});
+test('manual builder enforces project safety, goal, row limits and export warnings',()=>{
+ const fields={project:'Cooking Short',goal:'Make a video',decisions:'Email me at test@example.com',constraints:'',next:'',questions:''};
+ const doc=P.manual(fields);
+ a.deepEqual(P.defaults(doc),['m1']);a.throws(()=>P.render(doc,['m2']));
+ a.throws(()=>P.manual({...fields,project:'test@example.com'}));
+ a.throws(()=>P.manual({...fields,goal:' '}));
+ a.throws(()=>P.manual({...fields,decisions:Array(30).fill('a').join('\n')}));
+ a.throws(()=>P.manual({...fields,goal:'x'.repeat(4001)}));
+});

@@ -53,6 +53,40 @@ with sync_playwright() as p:
         assert page.locator('#count').inner_text()=='0 selected'
         assert page.locator('#copy').is_disabled()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.locator('#manual-details summary').click()
+        for name,value in [('project','Cooking Short'),('goal','Make a 45-second vertical video'),
+                           ('decisions','Captions only\nEmail test@example.com'),
+                           ('constraints','No voiceover'),('next','Draft shot list')]:
+            page.locator('#manual-'+name).fill(value)
+        page.locator('#manual-create').click()
+        assert page.locator('#cards .card').count()==5
+        assert page.locator('#cards input:disabled').count()==1
+        assert page.locator('#count').inner_text()=='0 selected'
+        page.locator('#select').click()
+        assert page.locator('#count').inner_text()=='4 selected'
+        assert 'Draft shot list' in page.locator('#output').input_value()
+        assert 'test@example.com' not in page.locator('#output').input_value()
+        page.locator('#manual-next').fill('Shoot the recipe')
+        assert page.locator('#review').is_hidden()
+        page.locator('#manual-create').click()
+        page.locator('#select').click()
+        assert 'Shoot the recipe' in page.locator('#output').input_value()
+        assert 'Draft shot list' not in page.locator('#output').input_value()
+        page.locator('#reset').click()
+        assert page.locator('#manual-goal').input_value()==''
+        assert page.locator('#review').is_hidden()
+        # A delayed file read cannot resurrect a cleared or replaced passport.
+        page.evaluate("""() => { window.releaseRead = null; File.prototype.text = function(){
+          return new Promise(resolve => { window.releaseRead = resolve; });
+        }; }""")
+        page.locator('#file').set_input_files('examples/website-project.json')
+        page.wait_for_function("typeof window.releaseRead === 'function'")
+        page.locator('#sample-video').click()
+        page.evaluate("(data) => window.releaseRead(data)",Path('examples/website-project.json').read_text())
+        page.wait_for_timeout(100)
+        assert 'cooking' in page.locator('#project').inner_text().lower()
+        assert page.locator('#count').inner_text()=='0 selected'
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors,errors
         print(f'{w}px: sample, selection, blocked rows, download, ACK checks, stale-state clearing, zero network pass',flush=True)
         browser.close()
