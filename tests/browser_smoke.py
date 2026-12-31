@@ -1,6 +1,6 @@
 from pathlib import Path
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import json
 with sync_playwright() as p:
     for w in (1440,390,320):
@@ -34,7 +34,7 @@ with sync_playwright() as p:
         assert [e['id'] for e in decoded['entries']]==['g1','d2','c1','n1','a1','q1'] and 'example.invalid' not in raw and 'Lighthouse' not in raw
         assert all('original supporting quote not included' in e['evidence'] for e in decoded['entries'])
         page.locator('#file').set_input_files({'name':'reviewed.json','mimeType':'application/json','buffer':raw.encode()})
-        page.wait_for_function("document.getElementById('cards').children.length === 6")
+        expect(page.locator("#cards .card")).to_have_count(6)
         assert page.locator('#count').inner_text()=='0 selected'
         assert page.locator('#download-json').is_disabled()
         page.locator('#select').click()
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         assert page.locator('#cards input[data-id="p1"]').is_disabled()
         assert page.get_by_role('button',name='Correct wording for p1').count()==0
         page.locator('#file').set_input_files('examples/website-project.json')
-        page.wait_for_function("document.getElementById('project').innerText.includes('personal portfolio')")
+        expect(page.locator("#project")).to_contain_text("personal portfolio")
         assert page.locator('#count').inner_text()=='0 selected'
         assert page.locator('#copy').is_disabled()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -91,10 +91,10 @@ with sync_playwright() as p:
         assert page.locator('#review').is_hidden()
         # A delayed file read cannot resurrect a cleared or replaced passport.
         page.evaluate("""() => { window.releaseRead = null; File.prototype.text = function(){
-          return new Promise(resolve => { window.releaseRead = resolve; });
+          return new Promise(resolve => { window.releaseRead = resolve; document.body.dataset.testFileRead = "ready"; });
         }; }""")
         page.locator('#file').set_input_files('examples/website-project.json')
-        page.wait_for_function("typeof window.releaseRead === 'function'")
+        expect(page.locator("body")).to_have_attribute("data-test-file-read", "ready")
         page.locator('#sample-video').click()
         page.evaluate("(data) => window.releaseRead(data)",Path('examples/website-project.json').read_text())
         page.wait_for_timeout(100)
