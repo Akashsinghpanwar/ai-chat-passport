@@ -54,11 +54,13 @@ with sync_playwright() as p:
         assert 'chef@example' not in page.locator('#output').input_value()
         page.get_by_role('button',name='Correct wording for d2').click()
         page.get_by_role('textbox',name='Corrected text for d2').fill('Use captions and natural cooking sounds. Make the captions large.')
+        page.get_by_role('combobox',name='Corrected category for d2').select_option('constraint')
         page.get_by_role('button',name='Save my confirmed wording').click()
         assert page.locator('#count').inner_text()=='5 selected'
         assert 'captions and natural cooking sounds' not in page.locator('#output').input_value()
         page.locator('#cards input[data-id="d2"]').check()
         assert 'captions and natural cooking sounds' in page.locator('#output').input_value()
+        assert 'd2 · constraint · current · user' in page.locator('#cards .card').nth(2).locator('.meta').text_content()
         assert 'User revised' not in page.locator('#output').input_value()
         assert page.locator('#cards input[data-id="p1"]').is_disabled()
         assert page.get_by_role('button',name='Correct wording for p1').count()==0

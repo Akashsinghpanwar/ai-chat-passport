@@ -7,7 +7,7 @@ You spent 100 messages planning a project in one AI, hit a limit, and need to sw
 
 ## Try it in three steps
 1. Open the [live demo](https://akashsinghpanwar.github.io/ai-chat-passport/), download the standalone `docs/index.html` to use offline, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation. If you prefer, select **Build my own passport (no JSON)** and type your project goal and notes. No AI is needed to build a manual passport.
-2. Paste the resulting JSON into the passport, review entries, correct eligible wording if needed, and choose what travels. You can also open a local JSON file. Superseded decisions and private/flagged rows are blocked by default.
+2. Paste the resulting JSON into the passport, review entries, correct eligible wording or category if needed, and choose what travels. You can also open a local JSON file. Superseded decisions and private/flagged rows are blocked by default.
 3. Copy the resume prompt or download its Markdown file. Paste it into a new ChatGPT, Claude, Gemini, or other AI conversation. Read its resume summary and optionally check the returned IDs.
 
 **Save a reusable passport:** after reviewing, choose **Save selected passport (.json)**. Open that file later with **Open JSON file** and select what you still want to share. The file includes only your selected item text, labels and project name, not original supporting quotes or blocked rows. A new import requires fresh review; it is not a verified archive of source evidence. Store it securely.
@@ -28,7 +28,7 @@ You're editing a cooking Short in one AI, but switch to another for the shot lis
 
 What doesn't travel: unselected items, flagged entries, superseded choices, private entries, raw evidence, unrelated chats.
 
-**Limitations:** The source AI can omit context or misclassify entries. No automatic fact verification or guarantee of redaction. Check the final output; a sensitive value can evade pattern detection. An ID acknowledgement is a receipt checklist, not a comprehension score. No native chat integration or automatic migration.
+**Limitations:** The source AI can omit context, mark an obsolete choice as current or mislabel who said it. Selecting suggested items is not confirmation; review each item first. No automatic fact verification or guarantee of redaction. Check the final output; a sensitive value can evade pattern detection. An ID acknowledgement is a receipt checklist, not a comprehension score. No native chat integration or automatic migration.
 
 ## Agent Skill
 Copy `skills/ai-chat-passport/` into your agent's documented skills directory. Ask “Create an AI Chat Passport for this project” or “Resume this project from a passport”. The skill follows the open [Agent Skills standard](https://agentskills.io/specification). Plain chat AIs can use the same extraction and resume prompts without installing a skill.

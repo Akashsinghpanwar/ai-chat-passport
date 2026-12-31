@@ -66,3 +66,17 @@ test('an oversized reusable JSON never disables the existing Markdown export',()
  a.equal(r.pack.items.length,200);
  a.ok(r.markdown.length>0);
 });
+test('reusable JSON file cap uses UTF-8 bytes rather than UTF-16 length',()=>{
+ const entries=Array.from({length:200},(_,i)=>({id:'g'+i,kind:'goal',state:'current',privacy:'project',origin:'user',text:'é'.repeat(3000),evidence:'x'}));
+ const d=parse({version:1,project:'Project',entries}),r=P.render(d,entries.map(e=>e.id));
+ a.equal(r.portableJSON,null);
+ a.equal(r.pack.items.length,200);
+});
+test('reviewer can fix the source AI category while keeping blocked items blocked',()=>{
+ const d=parse(sample());
+ const fixed=P.correct(d,'g1','Next draft the timed shot list.','next-step');
+ a.equal(fixed.entries[0].kind,'next-step');a.equal(d.entries[0].kind,'goal');
+ a.equal(P.render(fixed,['g1']).pack.items[0].kind,'next-step');
+ a.throws(()=>P.correct(d,'g1','Next draft the list.','invalid'));
+ a.throws(()=>P.correct(d,'d1','No voiceover.','constraint'));
+});
