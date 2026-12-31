@@ -3,8 +3,10 @@
 
 You spent 100 messages planning a project in one AI, hit a limit, and need to switch. Don't start over. Create one editable, selective handoff, review it locally, then paste the selected context into another AI chat.
 
+[**Try AI Chat Passport live — no sign-in**](https://akashsinghpanwar.github.io/ai-chat-passport/) · [Agent Skill](skills/ai-chat-passport/SKILL.md)
+
 ## Try it in three steps
-1. Open the standalone `docs/index.html` in your browser, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation.
+1. Open the [live demo](https://akashsinghpanwar.github.io/ai-chat-passport/), download the standalone `docs/index.html` to use offline, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation.
 2. Paste the resulting JSON into the passport, review entries, and choose what travels. Superseded decisions and private/flagged rows are blocked by default.
 3. Copy the resume prompt or download its Markdown file. Paste it into a new ChatGPT, Claude, Gemini, or other AI conversation. Read its resume summary and optionally check the returned IDs.
 
