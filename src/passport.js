@@ -36,6 +36,17 @@ const signals=[
 function warnings(text){return signals.filter(([,re])=>re.test(text)).map(([name])=>name);}
 function risk(e){return warnings(e.text+"\n"+e.evidence);}
 function eligible(e){return e.state!=="superseded"&&e.privacy==="project"&&risk(e).length===0;}
+function correct(doc,id,text){
+ const safe=parse(JSON.stringify(doc));
+ const entry=safe.entries.find(e=>e.id===id);
+ assert(entry&&eligible(entry), "Only eligible entries can be corrected. Blocked entries stay blocked.");
+ str(text,4000,"Corrected wording");
+ assert(warnings(text).length===0,"Corrected wording looks sensitive; remove the flagged detail.");
+ // Do not attribute edited wording to the old source quote.
+ entry.text=text;entry.origin="user";entry.state="current";
+ entry.evidence="User revised and confirmed wording during local review.";
+ return safe;
+}
 function defaults(doc){return doc.entries.filter(e=>eligible(e)&&e.state==="current"&&e.origin==="user").map(e=>e.id);}
 function render(doc,selection){
  // IDs, not arbitrary object payloads, control the export. Never include evidence quotations.
@@ -60,5 +71,5 @@ function ack(pack,reply){
  const missing=wanted.filter(id=>!a.has(id)),unknown=actual.filter(id=>!w.has(id)),duplicates=actual.filter((id,i)=>actual.indexOf(id)!==i);
  return {ok:missing.length===0&&unknown.length===0&&duplicates.length===0,missing,unknown,duplicates};
 }
-return {parse,defaults,risk,warnings,eligible,render,prompt,ack,kinds};
+return {parse,correct,defaults,risk,warnings,eligible,render,prompt,ack,kinds};
 });

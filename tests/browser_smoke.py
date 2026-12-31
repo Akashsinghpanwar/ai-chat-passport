@@ -33,6 +33,26 @@ with sync_playwright() as p:
         assert page.locator('#review').is_hidden()
         assert "missing or unknown" in page.locator('#import-status').inner_text()
         assert all(url.startswith('file:') for url in requests),requests
+        page.locator('#sample-video').click()
+        page.locator('#select').click()
+        assert page.locator('#count').inner_text()=='6 selected'
+        assert '45-second vertical video' in page.locator('#output').input_value()
+        assert 'chef@example' not in page.locator('#output').input_value()
+        page.get_by_role('button',name='Correct wording for d2').click()
+        page.get_by_role('textbox',name='Corrected text for d2').fill('Use captions and natural cooking sounds. Make the captions large.')
+        page.get_by_role('button',name='Save my confirmed wording').click()
+        assert page.locator('#count').inner_text()=='5 selected'
+        assert 'captions and natural cooking sounds' not in page.locator('#output').input_value()
+        page.locator('#cards input[data-id="d2"]').check()
+        assert 'captions and natural cooking sounds' in page.locator('#output').input_value()
+        assert 'User revised' not in page.locator('#output').input_value()
+        assert page.locator('#cards input[data-id="p1"]').is_disabled()
+        assert page.get_by_role('button',name='Correct wording for p1').count()==0
+        page.locator('#file').set_input_files('examples/website-project.json')
+        page.wait_for_function("document.getElementById('project').innerText.includes('personal portfolio')")
+        assert page.locator('#count').inner_text()=='0 selected'
+        assert page.locator('#copy').is_disabled()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors,errors
         print(f'{w}px: sample, selection, blocked rows, download, ACK checks, stale-state clearing, zero network pass',flush=True)
         browser.close()

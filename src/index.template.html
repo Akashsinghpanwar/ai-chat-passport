@@ -5,8 +5,8 @@
 <body><main>
 <nav><div class="brand"><span class="stamp">↔</span>AI Chat Passport</div><span class="badge">Local • no sign-in</span></nav>
 <header><h1>Change AI.<br><span>Keep your work.</span></h1><p>Move a project from one AI conversation to another without retelling every decision. You choose exactly what leaves.</p><div class="steps"><span>1 • Ask your old AI</span><span>2 • Review your context</span><span>3 • Resume in your new AI</span></div></header>
-<section class="panel"><div class="tag">STEP 1 / CAPTURE</div><h2>Get a passport from your current chat</h2><p class="muted">Copy the extraction prompt into your existing AI conversation. Paste its JSON response below. Or explore the fictional portfolio example. No conversation is automatically fetched.</p>
-<div class="row"><button id="copy-extract">Copy extraction prompt</button><button id="sample" class="secondary">Try sample project</button><button id="reset" class="secondary">Clear</button></div><details id="prompt-details"><summary>View extraction prompt</summary><textarea id="extract" readonly aria-label="Extraction prompt"></textarea></details><textarea id="input" placeholder="Paste the AI’s passport JSON here…" aria-label="Passport JSON"></textarea><div class="row"><button id="load">Review passport</button><span id="import-status" class="status" aria-live="polite"></span></div></section>
+<section class="panel"><div class="tag">STEP 1 / CAPTURE</div><h2>Get a passport from your current chat</h2><p class="muted">Copy the extraction prompt into your existing AI conversation. Paste its JSON response below. Or try a fictional YouTube or portfolio project first. No conversation is automatically fetched.</p>
+<div class="row"><button id="copy-extract">Copy extraction prompt</button><button id="sample-video" class="strong">Try YouTube example</button><button id="sample" class="secondary">Try portfolio example</button><button id="open-file" class="secondary">Open JSON file</button><input id="file" type="file" accept=".json,application/json" hidden><button id="reset" class="secondary">Clear</button></div><details id="prompt-details"><summary>View extraction prompt</summary><textarea id="extract" readonly aria-label="Extraction prompt"></textarea></details><textarea id="input" placeholder="Paste the AI’s passport JSON here…" aria-label="Passport JSON"></textarea><div class="row"><button id="load">Review passport</button><span id="import-status" class="status" aria-live="polite"></span></div></section>
 <section id="review" class="grid hidden">
 <div class="panel"><div class="tag">STEP 2 / YOUR CONTEXT</div><h2 id="project">Review entries</h2><p class="muted">Unverified claims are labelled. Superseded, private, or flagged entries are blocked. Review evidence yourself; automatic warnings are not a guarantee of privacy.</p><div class="row"><button id="select" class="strong">Select user-confirmed current items</button><button id="remove" class="secondary">Deselect all</button><span class="chip" id="count">0 selected</span></div><div id="cards"></div></div>
 <div class="panel output"><div class="tag">STEP 3 / RESUME</div><h2>Your shareable passport</h2><p class="muted">Only selected entries appear here; source quotes stay in this review. Review the final text before copying to a new AI. No external access is granted.</p><textarea id="output" readonly aria-label="Shareable resume prompt" placeholder="Select items to create a handoff…"></textarea><div class="row"><button id="copy" disabled>Copy resume prompt</button><button id="download" class="secondary" disabled>Download .md</button></div><div id="output-status" class="status" aria-live="polite"></div>
@@ -15,7 +15,7 @@
 <p class="foot">This tool runs locally in your browser and adds no model or network calls. Your original and receiving AI providers may process what you choose to send. Entries are AI-generated candidates, not verified records. Do not paste sensitive information. Nothing is persisted by this page.</p></main>
 <script>/* CORE */</script>
 <script>
-const sample=/* SAMPLE */ null, extraction=/* EXTRACT */ null;
+const sample=/* SAMPLE */ null, video=/* VIDEO */ null, extraction=/* EXTRACT */ null;
 const $=id=>document.getElementById(id);let doc=null,result=null,selected=new Set();
 $('extract').value=extraction;
 function status(id,text,bad=false){let n=$(id);n.textContent=text;n.classList.toggle('error',bad);n.classList.toggle('success',!bad)}
@@ -28,17 +28,25 @@ function refresh(){
  $('count').textContent=selected.size+' selected';resetOutput();
  try{result=Passport.render(doc,[...selected]);$('output').value=result.markdown;for(const id of ['copy','download','check'])$(id).disabled=false;status('output-status',selected.size+' items ready · '+new Blob([result.markdown]).size+' bytes');}catch(e){status('output-status',selected.size?e.message:'Select at least one clear item.',selected.size>0);}
 }
-function load(){
+function load(restore=[]){
  clearReview();
  try{doc=Passport.parse($('input').value);$('project').textContent=doc.project;$('review').classList.remove('hidden');
  for(const e of doc.entries){
- let label=document.createElement('label');let allowed=Passport.eligible(e);label.className='card '+(!allowed?'blocked':e.state==='uncertain'||e.origin!=='user'?'uncertain':'');let c=document.createElement('input');c.type='checkbox';c.disabled=!allowed;c.dataset.id=e.id;c.setAttribute('aria-label',e.text);c.onchange=()=>{if(c.checked)selected.add(e.id);else selected.delete(e.id);refresh();};let body=document.createElement('div');body.append(textEl('div','meta',[e.id,e.kind,e.state,e.origin].join(' · ')),textEl('div','text',e.text),textEl('div','evidence','Evidence: '+e.evidence));
+ let label=document.createElement('div');let allowed=Passport.eligible(e);label.className='card '+(!allowed?'blocked':e.state==='uncertain'||e.origin!=='user'?'uncertain':'');let c=document.createElement('input');c.type='checkbox';c.disabled=!allowed;c.dataset.id=e.id;c.setAttribute('aria-label',e.text);c.onchange=()=>{if(c.checked)selected.add(e.id);else selected.delete(e.id);refresh();};let body=document.createElement('div');body.append(textEl('div','meta',[e.id,e.kind,e.state,e.origin].join(' · ')),textEl('div','text',e.text),textEl('div','evidence','Evidence: '+e.evidence));
  let reasons=[];if(e.privacy==='private')reasons.push('private');if(e.state==='superseded')reasons.push('superseded');reasons.push(...Passport.risk(e));if(reasons.length)body.append(textEl('div','reason','Not exportable: '+reasons.join(', ')));else if(e.state==='uncertain'||e.origin!=='user')body.append(textEl('div','reason','Unverified or not user-confirmed. Include only after reviewing.'));
+ if(allowed){
+  const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Correct wording';edit.setAttribute('aria-label','Correct wording for '+e.id);
+  edit.onclick=()=>{edit.disabled=true;const form=document.createElement('div');const area=document.createElement('textarea');area.value=e.text;area.maxLength=4000;area.setAttribute('aria-label','Corrected text for '+e.id);
+   const save=document.createElement('button');save.type='button';save.textContent='Save my confirmed wording';const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='Cancel';
+   const hint=textEl('p','muted','Saving confirms your revised text as your own statement. Review and select it again before export.');
+   const error=textEl('p','reason','');save.onclick=()=>{try{const revised=Passport.correct(doc,e.id,area.value);const keep=[...selected].filter(id=>id!==e.id);$('input').value=JSON.stringify(revised,null,2);load(keep);}catch(err){error.textContent=err.message;}};
+   cancel.onclick=()=>{form.remove();edit.disabled=false;};form.append(area,hint,save,cancel,error);body.append(form);area.focus();};body.append(edit);
+ }
  label.append(c,body);$('cards').append(label);
- }status('import-status',doc.entries.length+' reviewable entries loaded.');refresh();
+ }status('import-status',doc.entries.length+' reviewable entries loaded.');selectIds(restore.filter(id=>doc.entries.some(e=>e.id===id&&Passport.eligible(e))));
  }catch(e){status('import-status',e.message,true);}
 }
-$('load').onclick=load;$('sample').onclick=()=>{$('input').value=sample;load();};$('reset').onclick=()=>{$('input').value='';clearReview();status('import-status','Cleared.');};
+$('load').onclick=()=>load();$('sample-video').onclick=()=>{$('input').value=video;load();};$('open-file').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;clearReview();$('input').value='';if(f.size>1000000){status('import-status','File exceeds 1 MB.',true);return;}try{$('input').value=await f.text();load();}catch(e){status('import-status','Could not read file.',true);}};$('sample').onclick=()=>{$('input').value=sample;load();};$('reset').onclick=()=>{$('input').value='';clearReview();status('import-status','Cleared.');};
 $('input').addEventListener('input',()=>{if(doc){clearReview();status('import-status','Input changed. Review again before export.');}});
 function selectIds(ids){selected=new Set(ids);document.querySelectorAll('#cards input').forEach(el=>el.checked=selected.has(el.dataset.id));refresh();}
 $('select').onclick=()=>selectIds(Passport.defaults(doc));$('remove').onclick=()=>selectIds([]);

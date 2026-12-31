@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "project": "Weekend cooking YouTube channel",
+  "entries": [
+    {
+      "id": "g1",
+      "kind": "goal",
+      "state": "current",
+      "privacy": "project",
+      "origin": "user",
+      "text": "Create a 45-second vertical video teaching a beginner-friendly pasta recipe.",
+      "evidence": "User: Make a 45-second vertical pasta tutorial for beginners."
+    },
+    {
+      "id": "d1",
+      "kind": "decision",
+      "state": "superseded",
+      "privacy": "project",
+      "origin": "user",
+      "text": "Use a cinematic voiceover.",
+      "evidence": "User: Let's use a cinematic voiceover."
+    },
+    {
+      "id": "d2",
+      "kind": "decision",
+      "state": "current",
+      "privacy": "project",
+      "origin": "user",
+      "text": "Use on-screen captions and natural kitchen sounds instead of voiceover.",
+      "evidence": "User: Actually, captions and kitchen sounds only."
+    },
+    {
+      "id": "c1",
+      "kind": "constraint",
+      "state": "current",
+      "privacy": "project",
+      "origin": "user",
+      "text": "Keep ingredient quantities visible in every relevant shot; avoid paid assets.",
+      "evidence": "User: Show quantities and use no paid assets."
+    },
+    {
+      "id": "n1",
+      "kind": "next-step",
+      "state": "current",
+      "privacy": "project",
+      "origin": "user",
+      "text": "Write a shot list with timings and captions before editing.",
+      "evidence": "User: Next give me a timed shot list and captions."
+    },
+    {
+      "id": "a1",
+      "kind": "artifact",
+      "state": "current",
+      "privacy": "project",
+      "origin": "user",
+      "text": "The raw cooking clips must be reattached; their contents have not been inspected in the new chat.",
+      "evidence": "User: I've uploaded the cooking clips in this chat."
+    },
+    {
+      "id": "q1",
+      "kind": "open-question",
+      "state": "current",
+      "privacy": "project",
+      "origin": "user",
+      "text": "Choose between tomato sauce and pesto after reviewing the clips.",
+      "evidence": "User: Decide between tomato and pesto after seeing the clips."
+    },
+    {
+      "id": "p1",
+      "kind": "preference",
+      "state": "current",
+      "privacy": "private",
+      "origin": "user",
+      "text": "Use a private contact address for sponsorship enquiries.",
+      "evidence": "User: My contact address is chef@example.invalid."
+    },
+    {
+      "id": "u1",
+      "kind": "progress",
+      "state": "uncertain",
+      "privacy": "project",
+      "origin": "assistant",
+      "text": "The assistant suggested a high view count but there is no actual performance evidence.",
+      "evidence": "Assistant: This might get 10,000 views."
+    }
+  ]
+}

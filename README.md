@@ -7,10 +7,13 @@ You spent 100 messages planning a project in one AI, hit a limit, and need to sw
 
 ## Try it in three steps
 1. Open the [live demo](https://akashsinghpanwar.github.io/ai-chat-passport/), download the standalone `docs/index.html` to use offline, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation.
-2. Paste the resulting JSON into the passport, review entries, and choose what travels. Superseded decisions and private/flagged rows are blocked by default.
+2. Paste the resulting JSON into the passport, review entries, correct eligible wording if needed, and choose what travels. You can also open a local JSON file. Superseded decisions and private/flagged rows are blocked by default.
 3. Copy the resume prompt or download its Markdown file. Paste it into a new ChatGPT, Claude, Gemini, or other AI conversation. Read its resume summary and optionally check the returned IDs.
 
 The tool is not connected to any AI account. Use your current AI to extract context; no additional API key, browser-extension privileges, backend, or account required. The UI can be used offline. Providers may process what you explicitly paste into them. Example data is fictional.
+
+### Example: YouTube creator
+You're editing a cooking Short in one AI, but switch to another for the shot list. Try the YouTube example in the demo: the 45-second format, latest caption decision, ingredient constraints, next step and missing footage travel together. A superseded voiceover idea and contact details stay behind. No model account connection or extension required.
 
 ## What travels?
 - The goal, current decisions, constraints, next step, and open questions.
@@ -30,6 +33,6 @@ Copy `skills/ai-chat-passport/` into your agent's documented skills directory. A
 npm test
 npm run build
 ```
-No npm dependencies. `docs/index.html` is the self-contained build. See [synthetic sample](examples/website-project.json). The local browser can be used with the supplied example independently of any model.
+No npm dependencies. `docs/index.html` is the self-contained build. See [portfolio sample](examples/website-project.json) and [YouTube sample](examples/youtube-project.json). The local browser can be used with the supplied example independently of any model.
 
 Early alpha v0.1.0. [MIT license](LICENSE). AI-assisted development. No verified cross-model accuracy claim.
