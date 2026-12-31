@@ -26,6 +26,20 @@ with sync_playwright() as p:
         with page.expect_download() as info:
             page.locator('#download').click()
         assert Path(info.value.path()).read_text()==output
+        with page.expect_download() as info:
+            page.locator('#download-json').click()
+        backup=Path(info.value.path())
+        raw=backup.read_text()
+        decoded=json.loads(raw)
+        assert [e['id'] for e in decoded['entries']]==['g1','d2','c1','n1','a1','q1'] and 'example.invalid' not in raw and 'Lighthouse' not in raw
+        assert all('original supporting quote not included' in e['evidence'] for e in decoded['entries'])
+        page.locator('#file').set_input_files({'name':'reviewed.json','mimeType':'application/json','buffer':raw.encode()})
+        page.wait_for_function("document.getElementById('cards').children.length === 6")
+        assert page.locator('#count').inner_text()=='0 selected'
+        assert page.locator('#download-json').is_disabled()
+        page.locator('#select').click()
+        assert page.locator('#output').input_value()==output
+        assert not page.locator('#download-json').is_disabled()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.locator('#input').fill('{}')
         assert page.locator('#review').is_hidden()

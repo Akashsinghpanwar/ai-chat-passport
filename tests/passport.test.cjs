@@ -35,3 +35,34 @@ test('manual builder enforces project safety, goal, row limits and export warnin
  a.throws(()=>P.manual({...fields,decisions:Array(30).fill('a').join('\n')}));
  a.throws(()=>P.manual({...fields,goal:'x'.repeat(4001)}));
 });
+test('reusable JSON contains only selected items, not secrets, quotes or discarded decisions',()=>{
+ const d=parse(sample()), r=P.render(d,['g1','u1']);
+ const portable=P.parse(r.portableJSON);
+ a.deepEqual(portable.entries.map(x=>x.id),['g1','u1']);
+ a.equal(portable.entries[1].origin,'assistant');a.equal(portable.entries[1].state,'uncertain');
+ a.ok(portable.entries.every(e=>e.evidence.includes('original supporting quote not included')));
+ a.doesNotMatch(r.portableJSON,/example.invalid|dark purple|warm cream/);
+ a.ok(!r.portableJSON.includes(d.entries[0].evidence));
+ a.deepEqual(P.render(portable,['g1','u1']).pack,r.pack);
+ a.deepEqual(P.defaults(portable),['g1']);
+});
+test('reusable JSON cannot be created by exporting a flagged or unselected item',()=>{
+ const d=parse(sample());
+ for(const selection of [[],['p1'],['d1'],['g1','p1'],['unknown'],['g1','g1']])a.throws(()=>P.render(d,selection));
+ d.entries[0].evidence='password: hidden123';
+ a.throws(()=>P.render(parse(d),['g1']));
+});
+test('an oversized reusable JSON never disables the existing Markdown export',()=>{
+ const entries=Array.from({length:200},(_,i)=>({id:'g'+i,kind:'goal',state:'current',privacy:'project',origin:'user',text:'"',evidence:'x'}));
+ const d={version:1,project:'Project',entries};
+ const max=1_000_000;
+ // Increase escaped text until compact source is very close to the import ceiling.
+ const base=JSON.stringify(d).length,amount=Math.floor((max-base)/2);
+ for(let i=0,left=amount;i<entries.length&&left>0;i++){
+  const n=Math.min(left,3999);entries[i].text+='"'.repeat(n);left-=n;
+ }
+ const parsed=parse(d),r=P.render(parsed,entries.map(e=>e.id));
+ a.equal(r.portableJSON,null);
+ a.equal(r.pack.items.length,200);
+ a.ok(r.markdown.length>0);
+});

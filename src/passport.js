@@ -76,7 +76,17 @@ function render(doc,selection){
  assert(warnings(doc.project).length===0,"Project name looks sensitive; rename before exporting.");
  // Incomplete handoff remains valid, but the receiving AI should know missing fields.
  const pack={format:"ai-chat-passport/v1",project:doc.project,items:chosen.map(({id,kind,state,origin,text})=>({id,kind,state,origin,text}))};
- return {pack,markdown:prompt(pack)};
+ // The reusable file contains only the same selected items. It deliberately
+ // drops original supporting quotes and discloses that they are unavailable.
+ const portable={version:1,project:pack.project,entries:pack.items.map(item=>({
+   ...item,privacy:"project",evidence:"Selected in a previous passport export; original supporting quote not included."
+ }))};
+ const candidateJSON=JSON.stringify(portable);
+ // A nearly 1 MB compact source may grow when quotes are replaced. Do
+ // not disable the existing Markdown output if a backup cannot re-import.
+ const portableJSON=candidateJSON.length<=1_000_000?candidateJSON:null;
+ if(portableJSON!==null)parse(portableJSON);
+ return {pack,markdown:prompt(pack),portableJSON};
 }
 function prompt(pack){
  // Indented JSON data, not markdown-generated headings from untrusted text.

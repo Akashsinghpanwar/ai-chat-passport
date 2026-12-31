@@ -10,6 +10,8 @@ You spent 100 messages planning a project in one AI, hit a limit, and need to sw
 2. Paste the resulting JSON into the passport, review entries, correct eligible wording if needed, and choose what travels. You can also open a local JSON file. Superseded decisions and private/flagged rows are blocked by default.
 3. Copy the resume prompt or download its Markdown file. Paste it into a new ChatGPT, Claude, Gemini, or other AI conversation. Read its resume summary and optionally check the returned IDs.
 
+**Save a reusable passport:** after reviewing, choose **Save selected passport (.json)**. Open that file later with **Open JSON file** and select what you still want to share. The file includes only your selected item text, labels and project name, not original supporting quotes or blocked rows. A new import requires fresh review; it is not a verified archive of source evidence. Store it securely.
+
 The tool is not connected to any AI account. Use your current AI to extract context; no additional API key, browser-extension privileges, backend, or account required. The UI can be used offline. Providers may process what you explicitly paste into them. Example data is fictional.
 
 ### No JSON? Build it yourself

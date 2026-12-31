@@ -9,7 +9,7 @@
 <div class="row"><button id="copy-extract">Copy extraction prompt</button><button id="sample-video" class="strong">Try YouTube example</button><button id="sample" class="secondary">Try portfolio example</button><button id="open-file" class="secondary">Open JSON file</button><input id="file" type="file" accept=".json,application/json" hidden><button id="reset" class="secondary">Clear</button></div><details id="manual-details"><summary>Build my own passport (no JSON)</summary><p class="muted">Write only the project details you want to consider sharing. One fact or question per line; review and select entries before exporting. Do not enter secrets or personal information.</p><div class="manual-grid"><label>Project name<input id="manual-project" maxlength="120" placeholder="Cooking Short"></label><label>Goal<textarea id="manual-goal" maxlength="4000" placeholder="Make a 45-second cooking Short"></textarea></label><label>Current decisions<textarea id="manual-decisions" placeholder="Use captions, no voiceover"></textarea></label><label>Constraints<textarea id="manual-constraints" placeholder="Vertical format"></textarea></label><label>Next steps<textarea id="manual-next" placeholder="Draft the shot list"></textarea></label><label>Open questions / missing files<textarea id="manual-questions" placeholder="Need footage of final dish"></textarea></label></div><button id="manual-create" class="strong">Create reviewable passport</button></details><details id="prompt-details"><summary>View extraction prompt</summary><textarea id="extract" readonly aria-label="Extraction prompt"></textarea></details><textarea id="input" placeholder="Paste the AI’s passport JSON here…" aria-label="Passport JSON"></textarea><div class="row"><button id="load">Review passport</button><span id="import-status" class="status" aria-live="polite"></span></div></section>
 <section id="review" class="grid hidden">
 <div class="panel"><div class="tag">STEP 2 / YOUR CONTEXT</div><h2 id="project">Review entries</h2><p class="muted">Unverified claims are labelled. Superseded, private, or flagged entries are blocked. Review evidence yourself; automatic warnings are not a guarantee of privacy.</p><div class="row"><button id="select" class="strong">Select user-confirmed current items</button><button id="remove" class="secondary">Deselect all</button><span class="chip" id="count">0 selected</span></div><div id="cards"></div></div>
-<div class="panel output"><div class="tag">STEP 3 / RESUME</div><h2>Your shareable passport</h2><p class="muted">Only selected entries appear here; source quotes stay in this review. Review the final text before copying to a new AI. No external access is granted.</p><textarea id="output" readonly aria-label="Shareable resume prompt" placeholder="Select items to create a handoff…"></textarea><div class="row"><button id="copy" disabled>Copy resume prompt</button><button id="download" class="secondary" disabled>Download .md</button></div><div id="output-status" class="status" aria-live="polite"></div>
+<div class="panel output"><div class="tag">STEP 3 / RESUME</div><h2>Your shareable passport</h2><p class="muted">Only selected entries appear here; source quotes stay in this review. Review the final text before copying to a new AI. No external access is granted.</p><textarea id="output" readonly aria-label="Shareable resume prompt" placeholder="Select items to create a handoff…"></textarea><div class="row"><button id="copy" disabled>Copy resume prompt</button><button id="download" class="secondary" disabled>Download .md</button><button id="download-json" class="secondary" disabled>Save selected passport (.json)</button></div><p class="muted">Save selected items to reopen later with Open JSON file. Original quotes and unselected items are excluded; imported items must be reviewed again.</p><div id="output-status" class="status" aria-live="polite"></div>
 <div class="next"><h3>Did the new AI receive it?</h3><p class="muted">Paste its response here. The acknowledgement check verifies item IDs only, not whether the AI truly understands them. You still review the summary.</p><textarea id="ack" aria-label="Receiving AI response" placeholder="Paste the new AI response, including its ACK_IDS line"></textarea><button id="check" class="secondary" disabled>Check acknowledgement</button><div id="ack-status" class="status" aria-live="polite"></div></div></div>
 </section>
 <p class="foot">This tool runs locally in your browser and adds no model or network calls. Your original and receiving AI providers may process what you choose to send. Entries are AI-generated candidates, not verified records. Do not paste sensitive information. Nothing is persisted by this page.</p></main>
@@ -91,7 +91,17 @@ function render(doc,selection){
  assert(warnings(doc.project).length===0,"Project name looks sensitive; rename before exporting.");
  // Incomplete handoff remains valid, but the receiving AI should know missing fields.
  const pack={format:"ai-chat-passport/v1",project:doc.project,items:chosen.map(({id,kind,state,origin,text})=>({id,kind,state,origin,text}))};
- return {pack,markdown:prompt(pack)};
+ // The reusable file contains only the same selected items. It deliberately
+ // drops original supporting quotes and discloses that they are unavailable.
+ const portable={version:1,project:pack.project,entries:pack.items.map(item=>({
+   ...item,privacy:"project",evidence:"Selected in a previous passport export; original supporting quote not included."
+ }))};
+ const candidateJSON=JSON.stringify(portable);
+ // A nearly 1 MB compact source may grow when quotes are replaced. Do
+ // not disable the existing Markdown output if a backup cannot re-import.
+ const portableJSON=candidateJSON.length<=1_000_000?candidateJSON:null;
+ if(portableJSON!==null)parse(portableJSON);
+ return {pack,markdown:prompt(pack),portableJSON};
 }
 function prompt(pack){
  // Indented JSON data, not markdown-generated headings from untrusted text.
@@ -116,11 +126,11 @@ function status(id,text,bad=false){let n=$(id);n.textContent=text;n.classList.to
 function textEl(tag,cls,text){let e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
 async function copy(text,field,statusId){try{await navigator.clipboard.writeText(text);status(statusId,'Copied.')}catch(e){field.focus();field.select();status(statusId,'Text selected. Use your device’s copy command.');}}
 $('copy-extract').onclick=async()=>{$('prompt-details').open=true;await copy(extraction,$('extract'),'import-status');};
-function resetOutput(){result=null;$('output').value='';$('ack').value='';status('ack-status','');for(const id of ['copy','download','check'])$(id).disabled=true;}
+function resetOutput(){result=null;$('output').value='';$('ack').value='';status('ack-status','');for(const id of ['copy','download','download-json','check'])$(id).disabled=true;}
 function clearReview(){doc=null;selected.clear();resetOutput();$('review').classList.add('hidden');$('cards').replaceChildren();status('output-status','');}
 function refresh(){
  $('count').textContent=selected.size+' selected';resetOutput();
- try{result=Passport.render(doc,[...selected]);$('output').value=result.markdown;for(const id of ['copy','download','check'])$(id).disabled=false;status('output-status',selected.size+' items ready · '+new Blob([result.markdown]).size+' bytes');}catch(e){status('output-status',selected.size?e.message:'Select at least one clear item.',selected.size>0);}
+ try{result=Passport.render(doc,[...selected]);$('output').value=result.markdown;for(const id of ['copy','download','check'])$(id).disabled=false;$('download-json').disabled=result.portableJSON===null;status('output-status',selected.size+' items ready · '+new Blob([result.markdown]).size+' bytes'+(result.portableJSON===null?' · JSON backup too large; reduce selection to save it.':''));}catch(e){status('output-status',selected.size?e.message:'Select at least one clear item.',selected.size>0);}
 }
 function load(restore=[]){
  importVersion++;clearReview();
@@ -162,6 +172,8 @@ for(const k of manualFields)$('manual-'+k).addEventListener('input',()=>{importV
 function selectIds(ids){selected=new Set(ids);document.querySelectorAll('#cards input').forEach(el=>el.checked=selected.has(el.dataset.id));refresh();}
 $('select').onclick=()=>selectIds(Passport.defaults(doc));$('remove').onclick=()=>selectIds([]);
 $('copy').onclick=()=>{if(result)copy(result.markdown,$('output'),'output-status');};
-$('download').onclick=()=>{if(!result)return;const u=URL.createObjectURL(new Blob([result.markdown],{type:'text/markdown'}));const a=document.createElement('a');a.href=u;a.download='ai-chat-passport.md';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+function downloadFile(content,type,name){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+$('download').onclick=()=>{if(result)downloadFile(result.markdown,'text/markdown','ai-chat-passport.md');};
+$('download-json').onclick=()=>{if(result&&result.portableJSON!==null)downloadFile(result.portableJSON,'application/json','ai-chat-passport-selected.json');};
 $('check').onclick=()=>{if(!result)return;try{const v=Passport.ack(result.pack,$('ack').value);status('ack-status',v.ok?'All selected IDs acknowledged. Review the summary for accuracy.':'Missing: '+(v.missing.join(', ')||'none')+' · Unexpected: '+(v.unknown.join(', ')||'none')+' · Duplicate: '+(v.duplicates.join(', ')||'none'),!v.ok);}catch(e){status('ack-status',e.message,true);}};
 </script></body></html>
