@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "project": "Alex's personal portfolio",
+  "entries": [
+    {"id":"g1","kind":"goal","state":"current","privacy":"project","origin":"user","text":"Build a one-page portfolio for freelance design work.","evidence":"User: I need a simple one-page portfolio for freelance design."},
+    {"id":"d1","kind":"decision","state":"superseded","privacy":"project","origin":"user","text":"Use a dark purple theme.","evidence":"User: Start with dark purple."},
+    {"id":"d2","kind":"decision","state":"current","privacy":"project","origin":"user","text":"Use a warm cream background and forest-green accents instead of dark purple.","evidence":"User: Actually let's use warm cream and forest green, not purple."},
+    {"id":"c1","kind":"constraint","state":"current","privacy":"project","origin":"user","text":"The first version must be mobile-friendly, no paid services, and no contact form backend.","evidence":"User: Mobile first, no paid services, and skip backend forms."},
+    {"id":"n1","kind":"next-step","state":"current","privacy":"project","origin":"user","text":"Draft the hero section and three case-study cards before writing code.","evidence":"User: Next draft the hero and three case-study cards before coding."},
+    {"id":"a1","kind":"artifact","state":"current","privacy":"project","origin":"user","text":"The previous moodboard image must be reattached manually; the receiving AI does not have it.","evidence":"User: I attached the moodboard in this chat."},
+    {"id":"p1","kind":"preference","state":"current","privacy":"private","origin":"user","text":"Use my personal contact information in later drafts.","evidence":"User: My personal email is alex@example.invalid"},
+    {"id":"u1","kind":"progress","state":"uncertain","privacy":"project","origin":"assistant","text":"The assistant suggested a performance score of 95, but no test result was provided.","evidence":"Assistant: Target Lighthouse performance 95."},
+    {"id":"q1","kind":"open-question","state":"current","privacy":"project","origin":"user","text":"Which three portfolio projects should be featured? The user has not chosen yet.","evidence":"User: Let's decide the three projects later."}
+  ]
+}

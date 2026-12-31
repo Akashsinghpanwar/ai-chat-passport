@@ -1,2 +1,33 @@
-# ai-chat-passport
-Change AI. Keep your work. A local, reviewable project handoff between ChatGPT, Claude, Gemini and other AI chats. Open Agent Skill + browser demo.
+# AI Chat Passport 🛂
+**Change AI. Keep your work.**
+
+You spent 100 messages planning a project in one AI, hit a limit, and need to switch. Don't start over. Create one editable, selective handoff, review it locally, then paste the selected context into another AI chat.
+
+## Try it in three steps
+1. Open the standalone `docs/index.html` in your browser, or use the [extraction prompt](src/extraction-prompt.txt) directly in your old conversation.
+2. Paste the resulting JSON into the passport, review entries, and choose what travels. Superseded decisions and private/flagged rows are blocked by default.
+3. Copy the resume prompt or download its Markdown file. Paste it into a new ChatGPT, Claude, Gemini, or other AI conversation. Read its resume summary and optionally check the returned IDs.
+
+The tool is not connected to any AI account. Use your current AI to extract context; no additional API key, browser-extension privileges, backend, or account required. The UI can be used offline. Providers may process what you explicitly paste into them. Example data is fictional.
+
+## What travels?
+- The goal, current decisions, constraints, next step, and open questions.
+- Clear distinction between user statements, assistant claims, and uncertainty.
+- Missing artifact references (files themselves must be reattached).
+- Only explicitly selected item text; supporting quotations never appear in the exported passport.
+
+What doesn't travel: unselected items, flagged entries, superseded choices, private entries, raw evidence, unrelated chats.
+
+**Limitations:** The source AI can omit context or misclassify entries. No automatic fact verification or guarantee of redaction. Check the final output; a sensitive value can evade pattern detection. An ID acknowledgement is a receipt checklist, not a comprehension score. No native chat integration or automatic migration.
+
+## Agent Skill
+Copy `skills/ai-chat-passport/` into your agent's documented skills directory. Ask “Create an AI Chat Passport for this project” or “Resume this project from a passport”. The skill follows the open [Agent Skills standard](https://agentskills.io/specification). Plain chat AIs can use the same extraction and resume prompts without installing a skill.
+
+## Development
+```sh
+npm test
+npm run build
+```
+No npm dependencies. `docs/index.html` is the self-contained build. See [synthetic sample](examples/website-project.json). The local browser can be used with the supplied example independently of any model.
+
+Early alpha v0.1.0. [MIT license](LICENSE). AI-assisted development. No verified cross-model accuracy claim.
