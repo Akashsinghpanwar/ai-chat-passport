@@ -153,3 +153,21 @@ test('missing assumption declaration stays unknown even when every ITEM is prese
  a.throws(()=>P.compareReceipt(r.pack,''));
  a.throws(()=>P.compareReceipt(r.pack,'ITEM g1: goal\nNot sure about assumptions'));
 });
+
+test('ACK supports only an explicit final line and small known wrappers',()=>{
+ const pack=P.render(parse(sample()),['g1','d2']).pack;
+ for(const ack of ['Summary\nFinal line: ACK_IDS: g1, d2','Summary\n**ACK_IDS: g1, d2**','Summary\n`ACK_IDS: g1, d2`','ACK_IDS: g1, d2\n\n'])a.equal(P.ack(pack,ack).ok,true);
+ for(const bad of ['ACK_IDS: g1,,d2','ACK_IDS: g1,d2,','ACK_IDS: g1,d2\nextra','The expected line is ACK_IDS: g1,d2','ACK_IDS: g1\nFinal line: ACK_IDS: d2','ACK_IDS:\ng1,d2','ACK_IDS: **g1,d2**','> ACK_IDS: g1,d2'])a.throws(()=>P.ack(pack,bad),bad);
+ a.deepEqual(P.ack(pack,'Final line: ACK_IDS: g1, z, g1'),{ok:false,missing:['d2'],unknown:['z'],duplicates:['g1']});
+});
+
+test('add missing user-confirmed fact without rewriting or selecting existing candidates',()=>{
+ const original=parse(sample());let updated=P.addConfirmed(original,'Captions only, no narration','constraint');
+ a.deepEqual(updated.entries.slice(0,-1),original.entries);
+ const added=updated.entries.at(-1);a.equal(added.origin,'user');a.equal(added.state,'current');a.equal(added.id,'u2');
+ a.ok(!P.render(updated,['g1']).markdown.includes('Captions only'));
+ a.ok(P.render(updated,[added.id]).markdown.includes('Captions only'));
+ a.equal(P.addConfirmed(updated,'Draft the shot list','next-step').entries.at(-1).id,'u3');
+ for(const bad of ['','email me at person@example.invalid','api key: secret123'])a.throws(()=>P.addConfirmed(original,bad,'constraint'));
+ a.throws(()=>P.addConfirmed(original,'New detail','made-up'));
+});

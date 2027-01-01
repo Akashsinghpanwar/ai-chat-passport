@@ -23,6 +23,27 @@ with sync_playwright() as p:
         page.locator('#ack').fill('ACK_IDS: g1')
         page.locator('#check').click()
         assert 'Missing: d2' in page.locator('#ack-status').inner_text()
+        page.locator('#ack').fill('Summary.\nFinal line: ACK_IDS: g1,d2,c1,n1,a1,q1')
+        page.locator('#check').click()
+        assert 'All selected IDs acknowledged' in page.locator('#ack-status').inner_text()
+        page.locator('#ack').fill('ACK_IDS: g1,d2,c1,n1,a1,q1\nNot final')
+        page.locator('#check').click()
+        assert 'final non-empty line' in page.locator('#ack-status').inner_text()
+        # Fix missing source information without exporting it automatically.
+        page.locator('#add-details summary').click()
+        page.locator('#add-text').fill('Captions only, no voiceover')
+        page.locator('#add-fact').click()
+        assert page.locator('#cards .card').count()==10 and page.locator('#count').inner_text()=='6 selected'
+        assert 'Captions only, no voiceover' not in page.locator('#output').input_value()
+        assert page.locator('#ack').input_value()==''
+        page.locator('#cards input[data-id=u2]').check()
+        assert 'Captions only, no voiceover' in page.locator('#output').input_value()
+        page.locator('#cards input[data-id=u2]').uncheck()
+        page.locator('#add-text').fill('person@example.invalid')
+        page.locator('#add-fact').click()
+        assert 'looks sensitive' in page.locator('#add-status').inner_text()
+        page.locator('#sample').click()
+        page.locator('#select').click()
         # Optional receipt: a plausible wrong model reply stays unverified.
         page.locator('#receipt-details summary').click()
         page.locator('#copy-receipt').click()
