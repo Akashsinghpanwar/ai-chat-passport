@@ -80,3 +80,34 @@ test('reviewer can fix the source AI category while keeping blocked items blocke
  a.throws(()=>P.correct(d,'g1','Next draft the list.','invalid'));
  a.throws(()=>P.correct(d,'d1','No voiceover.','constraint'));
 });
+test('understanding prompt uses only selected IDs and never source facts or evidence',()=>{
+ const r=P.render(parse(sample()),['g1','d2']);
+ const q=P.reviewPrompt(r.pack);a.match(q,/g1, d2/);
+ a.doesNotMatch(q,/warm cream|example.invalid|dark purple|d1,/);
+ a.match(q,/assumptions/);
+});
+test('receipt compares each selected item, preserves origin and flags missing/duplicate IDs',()=>{
+ const r=P.render(parse(sample()),['g1','d2','u1']);
+ const input={items:[{id:'g1',understood:'wrong information'},{id:'g1',understood:'different'},{id:'u1',understood:'possible claim'},{id:'d1',understood:'unshared'}],assumptions:['New unsupported detail']};
+ const c=P.compareReceipt(r.pack,JSON.stringify(input));
+ a.deepEqual(c.items.map(x=>[x.id,x.status]),[['g1','duplicate'],['d2','missing'],['u1','review']]);
+ a.equal(c.items[0].understood,null);a.equal(c.items[1].understood,null);
+ a.equal(c.items[2].state,'uncertain');a.equal(c.items[2].origin,'assistant');
+ a.deepEqual(c.unexpected,['d1']);a.deepEqual(c.assumptions,['New unsupported detail']);
+});
+test('receipt cannot claim success even when all IDs are present',()=>{
+ const r=P.render(parse(sample()),['g1']);
+ const c=P.compareReceipt(r.pack,'```json\n'+JSON.stringify({items:[{id:'g1',understood:'Incorrect project'}],assumptions:[]})+'\n```');
+ a.equal(c.items[0].status,'review');a.notEqual(c.items[0].expected,c.items[0].understood);
+});
+test('malformed, oversized, unstructured and unexpected receipt fields are rejected',()=>{
+ const pack=P.render(parse(sample()),['g1']).pack;
+ for(const x of ['hi {}','{}',JSON.stringify({items:[{id:'g1',understood:'hi',extra:'bad'}],assumptions:[]}),JSON.stringify({items:[{id:'../x',understood:'hi'}],assumptions:[]}),JSON.stringify({items:[],assumptions:[42]}),'x'.repeat(1000001)])a.throws(()=>P.compareReceipt(pack,x));
+});
+test('correction is derived solely from selected original facts, not the receiver response',()=>{
+ const r=P.render(parse(sample()),['g1','d2','u1']);
+ const c=P.correctionPrompt(r.pack,['d2','u1']);
+ a.match(c,/warm cream/);a.doesNotMatch(c,/example.invalid|New unsupported detail/);a.doesNotMatch(c,/"id": "d1"/);
+ a.match(c,/"state": "uncertain"/);a.throws(()=>P.correctionPrompt(r.pack,['p1']));a.throws(()=>P.correctionPrompt(r.pack,['g1','g1']));
+ a.match(P.correctionPrompt(r.pack,[]),/unsupported assumptions/);
+});

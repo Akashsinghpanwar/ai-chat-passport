@@ -23,6 +23,38 @@ with sync_playwright() as p:
         page.locator('#ack').fill('ACK_IDS: g1')
         page.locator('#check').click()
         assert 'Missing: d2' in page.locator('#ack-status').inner_text()
+        # Optional receipt: a plausible wrong model reply stays unverified.
+        page.locator('#receipt-details summary').click()
+        page.locator('#copy-receipt').click()
+        assert 'g1, d2, c1, n1, a1, q1' in page.locator('#receipt-prompt').input_value()
+        assert 'warm cream' not in page.locator('#receipt-prompt').input_value()
+        receipt={'items':[{'id':'g1','understood':'Wrong goal <img src=x onerror=alert(1)>'},
+                          {'id':'d2','understood':'Dark purple'},
+                          {'id':'c1','understood':'First'},{'id':'c1','understood':'Second'},
+                          {'id':'p1','understood':'Unshared information'}],
+                 'assumptions':['New unsupported detail <script>alert(1)</script>']}
+        page.locator('#receipt-input').fill(json.dumps(receipt))
+        page.locator('#compare').click()
+        assert page.locator('#receipt-rows .receipt-card').count()==6
+        assert page.locator('#receipt-rows img').count()==0
+        assert page.locator('#receipt-assumptions script').count()==0
+        assert 'Unexpected IDs (not shared): p1' in page.locator('#receipt-assumptions').inner_text()
+        assert page.get_by_role('combobox',name='Review c1').is_disabled()
+        assert page.get_by_role('combobox',name='Review n1').is_disabled()
+        page.get_by_role('combobox',name='Review d2').select_option('fix')
+        page.get_by_role('combobox',name='Review g1').select_option('ok')
+        assert '1 marked as matching by you' in page.locator('#receipt-count').inner_text()
+        page.locator('#copy-correction').click()
+        correction=page.locator('#correction-output').input_value()
+        assert 'warm cream' in correction and 'Dark purple' not in correction and 'unsupported detail' not in correction
+        assert 'p1' not in correction and 'g1' not in correction
+        page.locator('#receipt-input').fill('{}')
+        assert page.locator('#receipt-rows .receipt-card').count()==0
+        assert page.locator('#copy-correction').is_disabled()
+        page.locator('#compare').click()
+        assert 'missing or unknown fields' in page.locator('#receipt-status').inner_text()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.locator('#receipt-details summary').click()
         with page.expect_download() as info:
             page.locator('#download').click()
         assert Path(info.value.path()).read_text()==output
@@ -41,6 +73,9 @@ with sync_playwright() as p:
         assert page.locator('#output').input_value()==output
         assert not page.locator('#download-json').is_disabled()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.locator('#receipt-details summary').click()
+        assert page.locator('#receipt-input').input_value()==''
+        assert page.locator('#copy-correction').is_disabled()
         page.locator('#input').fill('{}')
         assert page.locator('#review').is_hidden()
         page.locator('#load').click()
