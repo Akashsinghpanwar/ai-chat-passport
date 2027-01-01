@@ -111,3 +111,35 @@ test('correction is derived solely from selected original facts, not the receive
  a.match(c,/"state": "uncertain"/);a.throws(()=>P.correctionPrompt(r.pack,['p1']));a.throws(()=>P.correctionPrompt(r.pack,['g1','g1']));
  a.match(P.correctionPrompt(r.pack,[]),/unsupported assumptions/);
 });
+test('plain line receipt matches legacy JSON without disclosing expected wording',()=>{
+ const r=P.render(parse(sample()),['g1','d2','u1']);
+ const q=P.reviewPrompt(r.pack);
+ for(const id of ['g1','d2','u1'])a.match(q,new RegExp('ITEM '+id+':'));
+ a.match(q,/ASSUMPTIONS: NONE/);a.doesNotMatch(q,/warm cream|example.invalid/);
+ const rows='ITEM g1: goal: a portfolio\nITEM d2: warm cream\nITEM u1: possible claim\nASSUMPTION: guessed a deadline';
+ const receipt={items:[{id:'g1',understood:'goal: a portfolio'},{id:'d2',understood:'warm cream'},{id:'u1',understood:'possible claim'}],assumptions:['guessed a deadline']};
+ a.deepEqual(P.compareReceipt(r.pack,rows),P.compareReceipt(r.pack,JSON.stringify(receipt)));
+ a.deepEqual(P.compareReceipt(r.pack,'```text\r\n'+rows.replaceAll('\n','\r\n')+'\r\n```'),P.compareReceipt(r.pack,rows));
+});
+test('plain line receipt retains missing, duplicate, and unshared items',()=>{
+ const r=P.render(parse(sample()),['g1','d2']);
+ const c=P.compareReceipt(r.pack,'ITEM g1: first\nITEM g1: second\nITEM p1: unknown\nASSUMPTIONS: NONE');
+ a.deepEqual(c.items.map(x=>[x.id,x.status]),[['g1','duplicate'],['d2','missing']]);
+ a.deepEqual(c.unexpected,['p1']); a.deepEqual(c.assumptions,[]);
+ a.deepEqual(P.compareReceipt(r.pack,'ASSUMPTIONS: NONE').items.map(x=>x.status),['missing','missing']);
+});
+test('plain receipt rejects mixed prose, ambiguous assumptions, placeholders and malformed records',()=>{
+ const r=P.render(parse(sample()),['g1']);
+ for(const x of [
+  'ITEM g1: something','ITEM g1: [your restatement]\nASSUMPTIONS: NONE',
+  'ITEM g1: something\nASSUMPTIONS: NONE\nASSUMPTION: extra',
+  'ITEM g1: something\nASSUMPTION: extra\nASSUMPTIONS: NONE',
+  'ASSUMPTIONS: NONE\nASSUMPTIONS: NONE','ASSUMPTIONS: NONE\nITEM g1: something',
+  'Here is your reply\nITEM g1: something\nASSUMPTIONS: NONE',
+  'ITEM ../x: something\nASSUMPTIONS: NONE','ITEM g1:\nASSUMPTIONS: NONE',
+  'ITEM g1: '+ 'x'.repeat(4001)+'\nASSUMPTIONS: NONE',
+  'ITEM g1: actual\nASSUMPTION: '+ 'x'.repeat(4001),
+  'ITEM g1: actual\nASSUMPTION: \t',
+  'ITEM g1: actual\nASSUMPTION: x\u0000y',
+ ])a.throws(()=>P.compareReceipt(r.pack,x),undefined,x.slice(0,80));
+});

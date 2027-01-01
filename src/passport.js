@@ -104,12 +104,32 @@ function ack(pack,reply){
 // Optional second step: ask the receiving AI to restate the selected items, without
 // retrying the expected wording. All returned text is untrusted; humans judge it.
 function reviewPrompt(pack){
- return "Show what you understood from the AI Chat Passport I just shared. Do not continue the project yet. Return only one JSON object with the fields items and assumptions. Each item has id and understood (brief restatement in your own words). Use only these IDs, once each, or omit any you did not understand: "+pack.items.map(e=>e.id).join(", ")+". In assumptions, list any additional unconfirmed assumptions you made, or an empty array. Keep uncertainty and missing files explicit. Example shape (replace the placeholder wording): "+JSON.stringify({items:[{id:pack.items[0].id,understood:"what I understood"}],assumptions:[]})+". Do not invent details or perform any action.";
+ const ids=pack.items.map(e=>e.id);
+ return "Restate what you understood from my AI Chat Passport. Do not continue the project or invent facts. Reply with plain text: one ITEM line per understood ID, using these IDs once each: "+ids.join(", ")+". Omit an ITEM line if you did not understand that item. Replace each placeholder with a brief restatement in your own words; retain uncertainty and missing files. End with ASSUMPTIONS: NONE if you made no extra assumptions, or one ASSUMPTION: line per additional unconfirmed assumption. Do not add headings, bullets, or other text.\n\n"+ids.map(id=>"ITEM "+id+": [your restatement]").join("\n")+"\nASSUMPTIONS: NONE";
+}
+function parseReceipt(input){
+ assert(typeof input==="string"&&new TextEncoder().encode(input).length<=1_000_000,"Paste a receipt up to 1 MB.");
+ let raw=input.trim();const fenced=raw.match(/^```(?:json|text|plaintext)?[ \t]*\r?\n([\s\S]+?)\r?\n```$/i);if(fenced)raw=fenced[1].trim();
+ // Existing saved JSON receipts remain supported; failed JSON is never
+ // reinterpreted as partial plaintext. The line protocol has no silent drops.
+ if(raw.startsWith("{")||raw.startsWith("[")){
+  try{return JSON.parse(raw)}catch(_){throw Error("Paste the complete JSON or ITEM-line receipt from your new AI.");}
+ }
+ const items=[],assumptions=[];let none=false,assumptionSection=false;
+ for(const l of raw.split(/\r?\n/)){
+  const line=l.trim();if(!line)continue;
+  let m=line.match(/^ITEM ([a-zA-Z][a-zA-Z0-9_-]{0,31}):[ \t]*(.+)$/);
+  if(m){assert(!assumptionSection,"ITEM lines must precede assumptions.");assert(m[2]!=="[your restatement]","Replace the example placeholder with the AI's own wording.");items.push({id:m[1],understood:m[2]});assert(items.length<=400,"Receipt must contain up to 400 items.");continue;}
+  if(line==="ASSUMPTIONS: NONE"){assert(!none&&assumptions.length===0,"Use exactly one assumption declaration.");none=true;assumptionSection=true;continue;}
+  m=line.match(/^ASSUMPTION:[ \t]*(.+)$/);
+  if(m){assert(!none,"Do not mix ASSUMPTIONS: NONE with reported assumptions.");assumptions.push(m[1]);assert(assumptions.length<=30,"Use up to 30 reported assumptions.");assumptionSection=true;continue;}
+  throw Error("Unrecognized receipt line. Paste only ITEM and ASSUMPTION lines, or a complete JSON receipt.");
+ }
+ assert(assumptionSection,"Receipt must explicitly report assumptions, or ASSUMPTIONS: NONE.");
+ return {items,assumptions};
 }
 function compareReceipt(pack,input){
- assert(typeof input==="string"&&new TextEncoder().encode(input).length<=1_000_000,"Paste a receipt up to 1 MB.");
- let raw=input.trim();const fenced=raw.match(/^```(?:json)?\s*\n([\s\S]+?)\n```$/i);if(fenced)raw=fenced[1];
- let receipt;try{receipt=JSON.parse(raw)}catch(_){throw Error("Paste the complete JSON receipt from your new AI.");}
+ const receipt=parseReceipt(input);
  keys(receipt,["items","assumptions"],"Receipt");
  assert(Array.isArray(receipt.items)&&receipt.items.length<=400,"Receipt must contain up to 400 items.");
  assert(Array.isArray(receipt.assumptions)&&receipt.assumptions.length<=30,"Use up to 30 reported assumptions.");

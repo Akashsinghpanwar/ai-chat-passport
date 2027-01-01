@@ -48,6 +48,17 @@ with sync_playwright() as p:
         correction=page.locator('#correction-output').input_value()
         assert 'warm cream' in correction and 'Dark purple' not in correction and 'unsupported detail' not in correction
         assert 'p1' not in correction and 'g1' not in correction
+        page.locator('#receipt-input').fill('ITEM g1: revised project goal\nITEM d2: dark purple\nITEM c1: first\nITEM c1: second\nITEM p1: unshared\nASSUMPTION: guessed deadline')
+        page.locator('#compare').click()
+        assert page.locator('#receipt-rows .receipt-card').count()==6
+        assert page.get_by_role('combobox',name='Review c1').is_disabled()
+        assert 'Unexpected IDs (not shared): p1' in page.locator('#receipt-assumptions').inner_text()
+        assert 'guessed deadline' in page.locator('#receipt-assumptions').inner_text()
+        assert '0 marked as matching by you' in page.locator('#receipt-count').inner_text()
+        page.get_by_role('combobox',name='Review d2').select_option('fix')
+        page.locator('#copy-correction').click()
+        assert 'warm cream' in page.locator('#correction-output').input_value()
+        assert 'guessed deadline' not in page.locator('#correction-output').input_value()
         page.locator('#receipt-input').fill('{}')
         assert page.locator('#receipt-rows .receipt-card').count()==0
         assert page.locator('#copy-correction').is_disabled()
