@@ -118,7 +118,8 @@ $('compare').onclick=()=>{
   }
   if(receipt.unexpected.length)$('receipt-assumptions').append(textEl('p','reason','Unexpected IDs (not shared): '+receipt.unexpected.join(', ')));
   if(receipt.assumptions.length){$('receipt-assumptions').append(textEl('h3','','New AI’s reported assumptions'));for(const a of receipt.assumptions)$('receipt-assumptions').append(textEl('p','reason',a));}
-  status('receipt-status','Compare each restatement yourself. The AI may omit undisclosed assumptions.');
+  if(!receipt.assumptionsReported)$('receipt-assumptions').append(textEl('p','reason','Assumptions not reported. Ask the new AI whether it made any additional assumptions; this is not the same as none.'));
+  status('receipt-status',receipt.assumptionsReported?'Compare each restatement yourself. The AI may omit undisclosed assumptions.':'Partial receipt: compare the available restatements, but assumptions are unknown.',!receipt.assumptionsReported);
   refreshReceipt();
  }catch(e){status('receipt-status',e.message,true);}
 };

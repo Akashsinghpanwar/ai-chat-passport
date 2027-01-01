@@ -59,6 +59,12 @@ with sync_playwright() as p:
         page.locator('#copy-correction').click()
         assert 'warm cream' in page.locator('#correction-output').input_value()
         assert 'guessed deadline' not in page.locator('#correction-output').input_value()
+        page.locator('#receipt-input').fill('ITEM g1: goal\nITEM d2: decision')
+        page.locator('#compare').click()
+        assert page.locator('#receipt-rows .receipt-card').count()==6
+        assert 'Partial receipt' in page.locator('#receipt-status').inner_text()
+        assert 'Assumptions not reported' in page.locator('#receipt-assumptions').inner_text()
+        assert '0 marked as matching by you' in page.locator('#receipt-count').inner_text()
         page.locator('#receipt-input').fill('{}')
         assert page.locator('#receipt-rows .receipt-card').count()==0
         assert page.locator('#copy-correction').is_disabled()

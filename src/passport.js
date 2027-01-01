@@ -113,7 +113,7 @@ function parseReceipt(input){
  // Existing saved JSON receipts remain supported; failed JSON is never
  // reinterpreted as partial plaintext. The line protocol has no silent drops.
  if(raw.startsWith("{")||raw.startsWith("[")){
-  try{return JSON.parse(raw)}catch(_){throw Error("Paste the complete JSON or ITEM-line receipt from your new AI.");}
+  try{return {receipt:JSON.parse(raw),reported:true}}catch(_){throw Error("Paste the complete JSON or ITEM-line receipt from your new AI.");}
  }
  const items=[],assumptions=[];let none=false,assumptionSection=false;
  for(const l of raw.split(/\r?\n/)){
@@ -125,11 +125,11 @@ function parseReceipt(input){
   if(m){assert(!none,"Do not mix ASSUMPTIONS: NONE with reported assumptions.");assumptions.push(m[1]);assert(assumptions.length<=30,"Use up to 30 reported assumptions.");assumptionSection=true;continue;}
   throw Error("Unrecognized receipt line. Paste only ITEM and ASSUMPTION lines, or a complete JSON receipt.");
  }
- assert(assumptionSection,"Receipt must explicitly report assumptions, or ASSUMPTIONS: NONE.");
- return {items,assumptions};
+ assert(assumptionSection||items.length>0,"Receipt must contain ITEM lines or an explicit assumption declaration.");
+ return {receipt:{items,assumptions},reported:assumptionSection};
 }
 function compareReceipt(pack,input){
- const receipt=parseReceipt(input);
+ const {receipt,reported}=parseReceipt(input);
  keys(receipt,["items","assumptions"],"Receipt");
  assert(Array.isArray(receipt.items)&&receipt.items.length<=400,"Receipt must contain up to 400 items.");
  assert(Array.isArray(receipt.assumptions)&&receipt.assumptions.length<=30,"Use up to 30 reported assumptions.");
@@ -144,7 +144,7 @@ function compareReceipt(pack,input){
  }
  return {items:pack.items.map(e=>{const vals=seen.get(e.id)||[];return {id:e.id,kind:e.kind,state:e.state,origin:e.origin,expected:e.text,
    understood:vals.length===1?vals[0]:null,status:vals.length===0?"missing":vals.length>1?"duplicate":"review"};}),
-   unexpected:[...new Set(unexpected)],assumptions:receipt.assumptions.slice()};
+   unexpected:[...new Set(unexpected)],assumptions:receipt.assumptions.slice(),assumptionsReported:reported};
 }
 function correctionPrompt(pack,ids){
  assert(Array.isArray(ids)&&new Set(ids).size===ids.length,"Invalid correction selection.");

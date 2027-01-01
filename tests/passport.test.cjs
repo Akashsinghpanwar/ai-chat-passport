@@ -131,7 +131,7 @@ test('plain line receipt retains missing, duplicate, and unshared items',()=>{
 test('plain receipt rejects mixed prose, ambiguous assumptions, placeholders and malformed records',()=>{
  const r=P.render(parse(sample()),['g1']);
  for(const x of [
-  'ITEM g1: something','ITEM g1: [your restatement]\nASSUMPTIONS: NONE',
+  'ITEM g1: [your restatement]\nASSUMPTIONS: NONE',
   'ITEM g1: something\nASSUMPTIONS: NONE\nASSUMPTION: extra',
   'ITEM g1: something\nASSUMPTION: extra\nASSUMPTIONS: NONE',
   'ASSUMPTIONS: NONE\nASSUMPTIONS: NONE','ASSUMPTIONS: NONE\nITEM g1: something',
@@ -142,4 +142,14 @@ test('plain receipt rejects mixed prose, ambiguous assumptions, placeholders and
   'ITEM g1: actual\nASSUMPTION: \t',
   'ITEM g1: actual\nASSUMPTION: x\u0000y',
  ])a.throws(()=>P.compareReceipt(r.pack,x),undefined,x.slice(0,80));
+});
+
+test('missing assumption declaration stays unknown even when every ITEM is present',()=>{
+ const r=P.render(parse(sample()),['g1','d2']);
+ const complete=P.compareReceipt(r.pack,'ITEM g1: goal\nITEM d2: decision\nASSUMPTIONS: NONE');
+ const partial=P.compareReceipt(r.pack,'ITEM g1: goal\nITEM d2: decision');
+ a.equal(complete.assumptionsReported,true);a.equal(partial.assumptionsReported,false);
+ a.deepEqual(partial.items,complete.items);a.deepEqual(partial.assumptions,[]);
+ a.throws(()=>P.compareReceipt(r.pack,''));
+ a.throws(()=>P.compareReceipt(r.pack,'ITEM g1: goal\nNot sure about assumptions'));
 });
