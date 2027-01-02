@@ -133,11 +133,12 @@ function ack(pack,reply){
  // Only one explicit final receipt line is accepted, never an ID mention
  // in prose, a quoted example, or trailing text after the receipt.
  const lines=reply.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const candidates=lines.map((line,i)=>({line,i})).filter(({line})=>/^(?:Final line:[ \t]*)?(?:\*\*|`)?ACK_IDS:/.test(line));
+ const stripLabel=line=>line.replace(/^(?:[Ff]inal [Ll]ine:|\*\*[Ff]inal [Ll]ine\*\*:)[ \t]*/,"");
+ const candidates=lines.map((line,i)=>({line:stripLabel(line),i})).filter(({line})=>/^(?:\*\*|`)?ACK_IDS:/.test(line));
  assert(candidates.length===1,"Expected exactly one ACK_IDS line");
  const {line,i}=candidates[0];
  assert(i===lines.length-1,"ACK_IDS must be the final non-empty line");
- let value=line.replace(/^Final line:[ \t]*/,"");
+ let value=line;
  if(value.startsWith("**")&&value.endsWith("**"))value=value.slice(2,-2);
  else if(value.startsWith("`")&&value.endsWith("`"))value=value.slice(1,-1);
  const m=value.match(/^ACK_IDS:[ \t]*(.*)$/);

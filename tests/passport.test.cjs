@@ -211,3 +211,11 @@ test('selection checklist separates available, selected, missing, and blocked ca
  a.equal(P.coverage(withConstraint,['g1'])[2].available,1);
  a.equal(P.coverage(withConstraint,['g1',withConstraint.entries.at(-1).id])[2].selected,1);
 });
+
+test('receiver markdown final-line label accepts IDs without crediting summary facts',()=>{
+ const pack=P.render(parse(sample()),['g1','d2']).pack;
+ for(const x of ['Wrong summary\n**Final Line**: ACK_IDS: g1, d2','Wrong summary\nFinal Line: ACK_IDS: g1, d2'])
+  a.deepEqual(P.ack(pack,x),{ok:true,missing:[],unknown:[],duplicates:[]});
+ for(const x of ['**Final Line**: ACK_IDS: g1, d2\nextra','ACK_IDS: g1\n**Final Line**: ACK_IDS: d2','**Final Line**: ACK_IDS: g1, d2,','**Final Line: ACK_IDS: g1, d2','> **Final Line**: ACK_IDS: g1,d2'])
+  a.throws(()=>P.ack(pack,x));
+});
