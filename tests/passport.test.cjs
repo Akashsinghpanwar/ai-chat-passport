@@ -171,3 +171,43 @@ test('add missing user-confirmed fact without rewriting or selecting existing ca
  for(const bad of ['','email me at person@example.invalid','api key: secret123'])a.throws(()=>P.addConfirmed(original,bad,'constraint'));
  a.throws(()=>P.addConfirmed(original,'New detail','made-up'));
 });
+
+test('exact source-model schema echo cannot be mistaken for project context',()=>{
+ const echo={version:1,project:'short project name',entries:[{id:'g1',kind:'goal',state:'current',privacy:'project',origin:'user',text:'atomic current fact, decision, task or constraint',evidence:'brief exact supporting quote from the visible conversation'}]};
+ a.throws(()=>parse(echo),/copied the template project name/);
+ a.throws(()=>parse({...echo,project:'__REPLACE_PROJECT__'}),/copied the template/);
+ a.throws(()=>parse({version:1,project:'No visible project',entries:[]}),/No project facts/);
+ const real=parse({...echo,project:'Fictional recipe video'});
+ a.deepEqual(P.risk(real.entries[0]),['copied extraction placeholder']);
+ a.deepEqual(P.defaults(real),[]);
+ a.throws(()=>P.render(real,['g1']));
+ const repaired=P.addConfirmed(real,'Make a 45-second recipe video','goal');
+ a.deepEqual(P.defaults(repaired),['u1']);
+ a.doesNotMatch(P.render(repaired,['u1']).markdown,/atomic current fact/);
+});
+test('mixed legitimate entries and exact placeholder text or evidence are distinct',()=>{
+ const d=parse(sample());
+ d.entries[0].text='__REPLACE_FACT__';
+ d.entries[1].evidence='__REPLACE_QUOTE__';
+ a.equal(P.eligible(d.entries[0]),false);
+ a.equal(P.eligible(d.entries[1]),false);
+ a.throws(()=>P.render(d,[d.entries[0].id]));
+ a.throws(()=>P.addConfirmed(d,'__REPLACE_FACT__','constraint'));
+ a.throws(()=>P.correct(parse(sample()),'g1','__REPLACE_FACT__'));
+ const normal=P.addConfirmed(d,'Replace project title after review','next-step');
+ a.equal(P.eligible(normal.entries.at(-1)),true);
+});
+test('selection checklist separates available, selected, missing, and blocked categories',()=>{
+ const d=parse({version:1,project:'Study',entries:[
+  {id:'g1',kind:'goal',state:'current',origin:'user',privacy:'project',text:'Prepare exam',evidence:'Prepare exam'},
+  {id:'c1',kind:'constraint',state:'current',origin:'user',privacy:'private',text:'Private context',evidence:'Private context'},
+  {id:'d1',kind:'decision',state:'current',origin:'assistant',privacy:'project',text:'Draft timetable',evidence:'Draft timetable'}
+ ]});
+ a.deepEqual(P.coverage(d,['g1','c1']),[
+  {kind:'goal',available:1,selected:1},{kind:'decision',available:1,selected:0},
+  {kind:'constraint',available:0,selected:0},{kind:'next-step',available:0,selected:0}
+ ]);
+ const withConstraint=P.addConfirmed(d,'Only 30 minutes per day','constraint');
+ a.equal(P.coverage(withConstraint,['g1'])[2].available,1);
+ a.equal(P.coverage(withConstraint,['g1',withConstraint.entries.at(-1).id])[2].selected,1);
+});

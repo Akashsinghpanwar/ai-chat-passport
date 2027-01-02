@@ -9,6 +9,28 @@ with sync_playwright() as p:
         errors=[];requests=[]
         page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:requests.append(r.url))
         page.goto(Path('docs/index.html').resolve().as_uri())
+        # An exact source-model template echo is rejected, not exported.
+        echo={'version':1,'project':'short project name','entries':[{'id':'g1','kind':'goal','state':'current','privacy':'project','origin':'user','text':'atomic current fact, decision, task or constraint','evidence':'brief exact supporting quote from the visible conversation'}]}
+        page.locator('#input').fill(json.dumps(echo))
+        page.locator('#load').click()
+        assert page.locator('#review').is_hidden()
+        assert 'copied the template' in page.locator('#import-status').inner_text()
+        echo['project']='Fictional recipe video'
+        page.locator('#input').fill(json.dumps(echo))
+        page.locator('#load').click()
+        assert page.locator('#cards input[data-id=g1]').is_disabled()
+        assert 'copied extraction placeholder' in page.locator('#cards').inner_text()
+        page.locator('#select').click()
+        assert page.locator('#copy').is_disabled()
+        assert 'Goal: Not supplied' in page.locator('#coverage').inner_text()
+        page.locator('#add-details summary').click()
+        page.get_by_role('combobox',name='Missing fact category').select_option('goal')
+        page.locator('#add-text').fill('Make a 45-second recipe video')
+        page.locator('#add-fact').click()
+        assert 'Goal: Not selected (1 available)' in page.locator('#coverage').inner_text()
+        page.locator('#cards input[data-id=u1]').check()
+        assert 'Goal: 1 selected' in page.locator('#coverage').inner_text()
+        assert 'atomic current fact' not in page.locator('#output').input_value()
         page.locator('#sample').click()
         assert page.locator('#cards .card').count()==9
         assert page.locator('#cards input:disabled').count()==2
